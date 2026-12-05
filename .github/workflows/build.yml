@@ -61,7 +61,11 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease --no-daemon
+        run: |
+          # 스토어용은 실제 광고
+          sed -i "s/adTesting: true/adTesting: false/" ../www/config.js
+          (cd .. && npx cap copy android)
+          ./gradlew bundleRelease --no-daemon
 
       - name: APK 올리기
         uses: actions/upload-artifact@v4

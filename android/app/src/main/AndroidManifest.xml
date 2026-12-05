@@ -24,10 +24,10 @@
 
         </activity>
 
-        <!-- AdMob: 테스트 앱 ID. 출시 전에 내 AdMob 앱 ID로 바꾸세요 -->
+        <!-- AdMob 앱 ID (로또 슬롯) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-8243001166809336~8745979313"/>
 
         <provider
             android:name="androidx.core.content.FileProvider"
