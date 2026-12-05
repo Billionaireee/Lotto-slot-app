@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>로또 슬롯머신</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade fun, tidy.
+   IDEA: a slot machine cabinet whose reels are lotto balls.
+   PICTURE: the machine with its reel window, top of the screen.
+   COLOUR/TYPE: accent cabinet, chrome window, white reels; Gothic A1 900.
+   LAYOUT: machine, spin button, today's fact, last 5 draws. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121316);--paper:light-dark(#f6f4ee,#1c1d22);--ink:light-dark(#18191c,#f1f0ec);--mute:light-dark(#6b6c70,#a3a4aa);--line:light-dark(#e3e0d8,#33343b);--acc:#e53935;--gold:#f5c542}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) max(4vw,14px) calc(48px + var(--ad,0px))}
+html.native{--ad:70px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(28px,6vw,38px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02em}
+h1 span{color:var(--acc)}
+.games{display:flex;gap:6px}
+.games button{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;font-size:14px}
+.games button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sub{color:var(--mute);margin:6px 0 0;font-size:14px}
+</style>
+<header><h1>로또 <span>슬롯</span></h1><div class="games" id="games"></div></header>
+<p class="sub" id="rule"></p>
+
+<style>
+.machine{margin-top:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 88%,#fff),var(--acc) 40%,color-mix(in srgb,var(--acc) 70%,#000));border-radius:28px 28px 20px 20px;padding:14px clamp(10px,3vw,20px) 18px;box-shadow:0 10px 0 color-mix(in srgb,var(--acc) 55%,#000),0 18px 30px rgba(0,0,0,.18)}
+.marquee{display:flex;justify-content:center;gap:clamp(6px,2vw,12px);margin-bottom:10px}
+.marquee i{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);animation:blink 1.2s infinite}
+.marquee i:nth-child(even){animation-delay:.6s}
+.machine.run .marquee i{animation-duration:.25s}
+@keyframes blink{50%{opacity:.25;box-shadow:none}}
+.label{color:#fff;text-align:center;font-weight:900;font-size:clamp(18px,5vw,24px);letter-spacing:.04em;margin:0 0 10px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.window{background:linear-gradient(#cfd2d6,#f3f4f5 30%,#bfc3c8);padding:8px;border-radius:16px;box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+.reels{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:clamp(3px,1vw,6px)}
+.reel{--h:clamp(54px,15vw,84px);height:calc(var(--h)*1.6);overflow:hidden;background:#fff;border-radius:10px;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.reel::before,.reel::after{content:"";position:absolute;left:0;right:0;height:30%;z-index:2;pointer-events:none}
+.reel::before{top:0;background:linear-gradient(#fff,rgba(255,255,255,0))}
+.reel::after{bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff)}
+.reel.hot{box-shadow:inset 0 0 0 3px var(--gold),0 0 14px var(--gold)}
+.strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.cell{height:var(--h);display:grid;place-items:center}
+.ball{--c:#999;width:min(88%,calc(var(--h)*.82));aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:clamp(14px,4.2vw,24px);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);
+background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0 9%,transparent 30%),radial-gradient(circle at 50% 60%,var(--c),color-mix(in srgb,var(--c) 70%,#000));box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.ball.q{--c:#c9ccd1}
+.status{color:#fff;text-align:center;font-weight:700;min-height:1.6em;margin:10px 0 0;font-size:15px}
+.status b{color:var(--gold)}
+.go{display:block;width:100%;margin-top:18px;min-height:60px;border:0;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:900;font-size:20px;box-shadow:0 5px 0 color-mix(in srgb,var(--ink) 50%,var(--acc))}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.go:disabled{opacity:.55;cursor:wait}
+.copy{display:block;margin:8px auto 0;border:0;background:none;color:var(--mute);font-weight:700;min-height:44px;padding:0 12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<section class="machine" id="machine">
+  <div class="marquee" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <p class="label">LOTTO 6/45</p>
+  <div class="window"><div class="reels" id="reels"></div></div>
+  <p class="status" id="status" aria-live="polite">레버 대신 아래 버튼을 눌러 주세요</p>
+</section>
+<button class="go" id="go">돌리기!</button>
+
+<style>
+.wi{margin-top:22px;border:2px solid var(--ink);border-radius:20px;overflow:hidden}
+.wi-top{padding:16px 20px 14px;background:var(--ink);color:var(--bg)}
+.wi-top h2{margin:0;font-size:20px;font-weight:900}
+.wi-top p{margin:2px 0 0;font-size:13px;opacity:.75}
+.res{padding:18px 20px;border-bottom:1px solid var(--line);text-align:center}
+.res .k{font-size:13px;color:var(--mute)}
+.res .tier{font-size:clamp(26px,7vw,34px);font-weight:900;line-height:1.15;margin:4px 0}
+.res .tier.win{color:var(--acc)}
+.res .amt{font-weight:900;font-size:18px}
+.res .msg{color:var(--mute);font-size:14px;margin-top:4px}
+.res .mini{display:flex;justify-content:center;gap:4px;margin:10px 0 2px;flex-wrap:wrap}
+.res .mini .ball{width:30px;font-size:12px}
+.res .mini .ball.hit{outline:2.5px solid var(--ink);outline-offset:1px}
+.share{margin-top:12px;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:900}
+.wl{padding:14px 20px 16px}
+.wl h3{margin:0 0 2px;font-size:15px;font-weight:900}
+.wl .k{font-size:13px;color:var(--mute);margin:0 0 8px}
+.wl ul{list-style:none;margin:0;padding:0}
+.wl li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:14px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.wl li .nums{flex:1 1 auto}
+.wl li b{white-space:nowrap}
+.wl li b.win{color:var(--acc)}
+.empty2{color:var(--mute);font-size:14px;padding:6px 0}
+</style>
+<section class="wi" aria-live="polite">
+  <div class="wi-top"><h2>만약 샀다면?</h2><p>돌린 번호를 저장해 뒀다가 추첨이 끝나면 자동으로 채점해요</p></div>
+  <div class="res" id="res"><div class="empty2">슬롯을 돌리면 여기서 바로 채점해 드려요</div></div>
+  <div class="wl"><h3 id="pendH"></h3><p class="k" id="pendK"></p><ul id="pend"></ul></div>
+  <div class="wl" id="gradedBox"><h3>채점 완료</h3><p class="k" id="gradedK"></p><ul id="graded"></ul></div>
+</section>
+
+<style>
+.fact{margin-top:22px;background:var(--paper);border-radius:20px;padding:18px 20px;border:1px solid var(--line)}
+.fact h2{font-size:15px;margin:0 0 6px;color:var(--acc);font-weight:900}
+.fact p{margin:0;font-size:17px;font-weight:700;line-height:1.5}
+.fact .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--mute);font-size:13px}
+.fact button{border:0;background:none;color:var(--acc);font-weight:700;min-height:44px;padding:0}
+</style>
+<section class="fact">
+  <h2 id="factH"></h2>
+  <p id="fact"></p>
+</section>
+
+<style>
+h2.sec{font-size:20px;margin:30px 0 2px;font-weight:900}
+.hint{color:var(--mute);font-size:13px;margin:0 0 6px}
+.hist{list-style:none;padding:0;margin:0}
+.hist li{padding:12px 0;border-bottom:1px solid var(--line)}
+.hist small{color:var(--mute);display:block;font-size:13px;margin-bottom:6px}
+.hist .balls{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.hist .ball{width:34px;font-size:14px}
+.plus{color:var(--mute);font-weight:900;padding:0 2px}
+.note{margin-top:30px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
+</style>
+<h2 class="sec">최근 당첨번호 5회</h2>
+<p class="hint" id="asof">1252회까지 반영 (인터넷 연결 시 자동 업데이트)</p>
+<ul class="hist" id="hist"></ul>
+<p class="note">번호는 기기의 암호학적 난수로 무작위로 뽑아요. 어떤 조합이든 1등 확률은 같아서, 이 앱이 확률을 높여 주지는 않아요. 로또는 만 19세 이상만 살 수 있어요. 즐길 만큼만!</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="native.js"></script>
+<script>
+{
+const T={"id": "kr", "saved": "저장 완료! <b>{d}</b> 추첨 후 자동 채점돼요", "ifLast": "이 번호를 지난 회차({d})에 샀다면…", "lose": "꽝", "bonus": "보너스", "matched": "{n}개 일치", "winMsg": ["", "", "", "5천 원이면 다음 주 로또 5장!", "치킨 각!", "손이 떨려요…", "인생 역전 각!"], "loseMsg": ["다음 주엔 슬롯이 웃어 줄지도?", "오늘은 안 사길 잘했다!", "꽝도 재미의 일부예요"], "share": "결과 복사해서 자랑하기", "shareTxt": "🎰 로또 슬롯이 뽑아 준 번호: {nums}\n{d}에 샀다면 → {res}", "appLine": "#로또슬롯", "pendH": "{d} 채점 대기", "tonight": "오늘 밤 20:35 추첨", "tomorrow": "내일 20:35 추첨", "inDays": "{n}일 뒤 추첨", "autoGrade": "결과가 나오면 자동 채점", "waiting": "대기 중", "noPending": "아직 저장된 번호가 없어요", "gradedK": "{n}개 채점 · 당첨 {w}번", "wiEmpty": "슬롯을 돌리면 여기서 바로 채점해 드려요", "spinning": "돌아가는 중…", "rolling": "드르르르르…", "lastOne": "마지막 번호… <b>두근두근</b>", "result": "짜잔! 지난 회차 당첨번호와 <b>{n}</b>개 겹쳐요", "again": "한 번 더!", "ready": "레버 대신 아래 버튼을 눌러 주세요", "copied": "복사했어요", "copyFail": "복사가 안 돼요", "factToday": "오늘의 로또 팩트", "factMore": "로또 팩트", "facts": ["한국 로또 6/45는 2002년 12월 7일에 첫 추첨을 했어요.", "1등 확률은 8,145,060분의 1이에요. 45개 중 6개를 고르는 조합의 수가 딱 그만큼이에요.", "모든 조합을 한 장씩 다 사려면 81억 4,506만 원이 들어요.", "1, 2, 3, 4, 5, 6 같은 연속 번호도 다른 조합과 1등 확률이 똑같아요.", "지난주에 나온 번호가 이번 주에 또 나올 확률도 다른 번호와 같아요. 추첨기는 지난 결과를 기억하지 못하거든요.", "1252회까지 가장 많이 나온 번호는 34번으로, 188번 뽑혔어요.", "추첨은 매주 토요일 오후 8시 35분에 생방송으로 진행돼요.", "당첨금은 지급 개시일부터 1년 안에 받아야 해요. 마지막 날이 휴일이면 다음 영업일까지 받을 수 있어요.", "1등 당첨금은 3억 원까지 22%, 3억 원을 넘는 부분은 33%가 세금으로 빠져요.", "5등(번호 3개 일치)은 고정 5,000원, 4등(번호 4개 일치)은 고정 5만 원이에요.", "2등은 번호 5개에 보너스 번호까지 맞혀야 해요. 보너스 번호는 2등을 가릴 때만 쓰여요.", "2003년 4월 19회차에서는 1등 한 명이 약 407억 원을 받았어요. 지금도 깨지지 않은 역대 최고 기록이에요.", "로또는 원래 한 게임에 2,000원이었는데 2004년 8월부터 1,000원으로 내렸어요.", "1252회 1등 당첨자는 16명이었고, 1인당 약 17억 6천만 원을 받았어요.", "제때 찾아가지 않은 당첨금은 복권기금에 들어가서 공익사업에 쓰여요.", "로또 한 번 살 때 최대 10만 원어치까지만 살 수 있어요.", "공 색깔에도 규칙이 있어요. 1~10번은 노랑, 11~20번은 파랑, 21~30번은 빨강, 31~40번은 회색, 41~45번은 초록이에요.", "추첨은 MBC 생방송으로 진행되고, 매주 초대 손님이 '황금손'이 되어 추첨기를 작동해요.", "1252회에서 5등(3개 일치) 당첨자는 무려 269만 명이 넘었어요.", "1252회 한 회차 판매액은 약 1,187억 원이었어요.", "200만 원 이하 당첨금에는 세금이 붙지 않아요.", "1등 당첨금은 NH농협은행 본점에서 받아요.", "2·3등 당첨금은 전국 NH농협은행 지점에서 받을 수 있어요. 단, 지역 단위 농협에서는 안 돼요.", "4·5등 당첨금은 전국 로또 판매점에서 바로 받을 수 있어요.", "2등(5개 + 보너스) 확률은 약 136만분의 1이에요.", "3등(5개 일치) 확률은 약 3만 5,724분의 1, 4등은 약 733분의 1이에요.", "5등(3개 일치) 확률은 약 45분의 1이에요. 생각보다 자주 맞죠?", "당첨번호 6개 안에 23·24처럼 연속된 번호가 하나라도 끼어 있을 확률은 약 53%로, 절반이 넘어요.", "당첨번호 6개를 더하면 평균 138이 나와요.", "1251회 1등 당첨자 14명은 모두 '자동'으로 산 사람들이었어요."], "games": [{"name": "로또 6/45", "max": 45, "pick": 6, "rule": "1~45 중 6개 · 한 게임 1,000원 · 매주 토요일 추첨", "colors": [[10, "#f2b705"], [20, "#3fa9e0"], [30, "#ef5350"], [40, "#9e9e9e"], [45, "#7cb342"]], "tz": "Asia/Seoul", "days": [6], "time": "20:35", "roundBase": {"r": 1252, "d": "2026-11-28"}, "tiers": [{"id": "1", "m": 6, "name": "1등"}, {"id": "2", "m": 5, "b": true, "name": "2등"}, {"id": "3", "m": 5, "name": "3등"}, {"id": "4", "m": 4, "name": "4등", "amt": "5만 원"}, {"id": "5", "m": 3, "name": "5등", "amt": "5,000원"}], "draws": [{"d": "2026-11-28", "r": 1252, "n": [9, 19, 23, 28, 33, 44], "b": 43, "p": {"1": "17억 5,910만 원", "2": "5,584만 원", "3": "127만 원"}, "label": "1252회 · 2026.11.28"}, {"d": "2026-11-21", "r": 1251, "n": [14, 18, 19, 29, 40, 45], "b": 1, "p": {"1": "20억 6,884만 원", "2": "5,028만 원", "3": "169만 원"}, "label": "1251회 · 2026.11.21"}, {"d": "2026-11-14", "r": 1250, "n": [1, 5, 18, 23, 27, 28], "b": 8, "p": null, "label": "1250회 · 2026.11.14"}, {"d": "2026-11-07", "r": 1249, "n": [2, 11, 16, 25, 34, 35], "b": 14, "p": null, "label": "1249회 · 2026.11.07"}, {"d": "2026-10-31", "r": 1248, "n": [16, 18, 27, 36, 38, 42], "b": 22, "p": null, "label": "1248회 · 2026.10.31"}]}], "asofLive": "{r}회까지 반영 · 앱을 열 때마다 자동 업데이트"};
+const $=id=>document.getElementById(id);
+let gi=0,last=null,busy=false;
+const g=()=>T.games[gi];
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SK=()=>'lotto-spins-'+T.id+'-'+gi;
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function color(n){for(const [max,col] of g().colors)if(n<=max)return col;return '#999'}
+const ball=(n,cls='')=>`<span class="ball ${cls}" style="--c:${color(n)}">${n}</span>`;
+/* ---------- draw schedule ---------- */
+function localNow(tz){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{y:+p.year,m:+p.month,d:+p.day,hm:p.hour+':'+p.minute}}
+const iso=ms=>new Date(ms).toISOString().slice(0,10);
+function nextDraw(G){
+  const n=localNow(G.tz),base=Date.UTC(n.y,n.m-1,n.d);
+  for(let i=0;i<8;i++){const ms=base+i*864e5,wd=new Date(ms).getUTCDay();
+    if(G.days.includes(wd)&&(i>0||n.hm<G.time))return{key:iso(ms),inDays:i}}
+}
+function drawLabel(G,key){
+  const dt=new Date(key+'T00:00:00Z');
+  if(T.id==='kr'){const r=G.roundBase.r+Math.round((dt-new Date(G.roundBase.d+'T00:00:00Z'))/(7*864e5));return `${r}회 · ${dt.getUTCMonth()+1}월 ${dt.getUTCDate()}일`}
+  return dt.toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+}
+/* ---------- grading ---------- */
+function grade(G,draw,nums){
+  const m=nums.filter(n=>draw.n.includes(n)).length,bh=nums.includes(draw.b);
+  const t=G.tiers.find(t=>t.m===m&&(!t.b||bh));
+  const amt=t?((draw.p&&draw.p[t.id])||t.amt||''):'';
+  return{m,bh,tier:t,amt};
+}
+/* ---------- render ---------- */
+function renderGames(){
+  $('games').innerHTML=T.games.length>1?T.games.map((x,i)=>`<button aria-pressed="${i===gi}" data-i="${i}">${x.name}</button>`).join(''):'';
+  $('rule').textContent=g().rule;
+}
+function renderReels(){
+  const k=g().pick;$('reels').style.setProperty('--k',k);
+  $('reels').innerHTML=Array.from({length:k},()=>`<div class="reel"><div class="strip"><div class="cell"></div><div class="cell"><span class="ball q">?</span></div><div class="cell"></div></div></div>`).join('');
+  centre();
+}
+function cellH(){const c=$('reels').querySelector('.cell');return c?c.getBoundingClientRect().height:60}
+function centre(){const h=cellH();for(const s of $('reels').querySelectorAll('.strip'))s.style.transform=`translateY(${-(h*.7)}px)`}
+function renderHist(){
+  $('hist').innerHTML=g().draws.map(x=>`<li><small>${x.label}</small><div class="balls">${x.n.map(n=>ball(n)).join('')}<span class="plus">+</span>${ball(x.b)}</div></li>`).join('');
+}
+function resultHTML(G,draw,nums,headline){
+  const r=grade(G,draw,nums);
+  const tier=r.tier?r.tier.name:T.lose;
+  const msg=r.tier?T.winMsg[Math.min(r.m,T.winMsg.length-1)]||'':T.loseMsg[rnd(T.loseMsg.length)];
+  return `<div class="k">${esc(headline)}</div>
+   <div class="mini">${nums.map(n=>ball(n,draw.n.includes(n)?'hit':'')).join('')}</div>
+   <div class="tier ${r.tier?'win':''}">${esc(tier)}</div>
+   ${r.amt?`<div class="amt">${esc(r.amt)}</div>`:''}
+   <div class="msg">${esc(T.matched.replace('{n}',r.m))}${r.bh&&r.tier&&r.tier.b?' + '+esc(T.bonus):''} · ${esc(msg)}</div>
+   <button class="share" id="share">${T.share}</button>`;
+}
+function renderWhatIf(){
+  const G=g(),spins=store.get(SK())||[],nd=nextDraw(G);
+  const byKey=Object.fromEntries(G.draws.map(d=>[d.d,d]));
+  const pending=spins.filter(s=>!byKey[s.k]),graded=spins.filter(s=>byKey[s.k]);
+  const ndLabel=drawLabel(G,nd.key);
+  $('pendH').textContent=T.pendH.replace('{d}',ndLabel);
+  $('pendK').textContent=(nd.inDays===0?T.tonight:nd.inDays===1?T.tomorrow:T.inDays.replace('{n}',nd.inDays))+' · '+T.autoGrade;
+  const pNow=pending.filter(s=>s.k===nd.key);
+  $('pend').innerHTML=pNow.length?pNow.slice(0,5).map(s=>`<li><span class="nums">${s.n.join(' · ')}</span><b>${T.waiting}</b></li>`).join('')+(pNow.length>5?`<li class="empty2">+${pNow.length-5}</li>`:''):`<li class="empty2">${T.noPending}</li>`;
+  if(graded.length){
+    let wins=0;
+    $('graded').innerHTML=graded.slice(0,8).map(s=>{const d=byKey[s.k],r=grade(G,d,s.n);if(r.tier)wins++;
+      return `<li><span class="nums">${esc(d.label)}<br>${s.n.join(' · ')}</span><b class="${r.tier?'win':''}">${esc(r.tier?r.tier.name+(r.amt?' '+r.amt:''):T.lose+' ('+r.m+')')}</b></li>`}).join('');
+    $('gradedK').textContent=T.gradedK.replace('{n}',graded.length).replace('{w}',graded.filter(s=>grade(G,byKey[s.k],s.n).tier).length);
+    $('gradedBox').hidden=false;
+  }else $('gradedBox').hidden=true;
+}
+/* ---------- spin ---------- */
+function spin(){
+  if(busy)return;busy=true;
+  const G=g(),pool=[];for(let i=1;i<=G.max;i++)pool.push(i);
+  const pick=[];while(pick.length<G.pick)pick.push(pool.splice(rnd(pool.length),1)[0]);
+  pick.sort((a,b)=>a-b);last=pick;
+  $('go').disabled=true;$('go').textContent=T.spinning;$('status').textContent=T.rolling;$('machine').classList.add('run');
+  const reels=[...$('reels').querySelectorAll('.reel')],h=cellH();
+  const done=reels.map((r,j)=>{
+    const isLast=j===G.pick-1,len=reduce?3:(14+j*6+(isLast?26:0));
+    const nums=Array.from({length:len},()=>1+rnd(G.max));nums.push(pick[j],1+rnd(G.max));
+    const strip=r.querySelector('.strip');
+    strip.innerHTML='<div class="cell"></div>'+nums.map(n=>`<div class="cell">${ball(n)}</div>`).join('');
+    const end=-((len+1)*h)+h*.3,dur=reduce?200:(1100+j*420+(isLast?2600:0));
+    if(isLast&&!reduce)setTimeout(()=>{r.classList.add('hot');$('status').innerHTML=T.lastOne},dur-2600);
+    const a=strip.animate([{transform:`translateY(${-(h*.7)}px)`},{transform:`translateY(${end}px)`}],{duration:dur,easing:isLast?'cubic-bezier(.12,.6,.18,1)':'cubic-bezier(.2,.7,.25,1.04)',fill:'forwards'});
+    return a.finished.then(()=>{strip.style.transform=`translateY(${end}px)`;r.classList.remove('hot')});
+  });
+  Promise.all(done).then(()=>{
+    const nd=nextDraw(G),spins=store.get(SK())||[];
+    spins.unshift({k:nd.key,n:pick,t:Date.now()});store.set(SK(),spins.slice(0,60));
+    $('status').innerHTML=T.saved.replace('{d}',esc(drawLabel(G,nd.key)));
+    const w=G.draws[0];
+    $('res').innerHTML=resultHTML(G,w,pick,T.ifLast.replace('{d}',w.label));
+    $('share').onclick=()=>share(G,w,pick);
+    renderWhatIf();
+    window.NATIVE&&NATIVE.afterSpin();
+    $('machine').classList.remove('run');$('go').disabled=false;$('go').textContent=T.again;busy=false;
+  });
+}
+async function share(G,w,pick){
+  const r=grade(G,w,pick);
+  const txt=T.shareTxt.replace('{nums}',pick.join(', ')).replace('{d}',w.label).replace('{res}',r.tier?r.tier.name+(r.amt?' '+r.amt:''):T.lose+' ('+T.matched.replace('{n}',r.m)+')')+'\n'+T.appLine;
+  if(window.NATIVE&&await NATIVE.share(txt))return;
+  try{await navigator.clipboard.writeText(txt);toast(T.copied)}catch(e){toast(T.copyFail)}
+}
+function dayIndex(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
+function showFact(){const f=T.facts;$('factH').textContent=T.factToday;$('fact').textContent=f[dayIndex()%f.length]}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)}
+$('games').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;gi=+b.dataset.i;last=null;$('go').textContent=T.go;$('status').textContent=T.ready;$('res').innerHTML=`<div class="empty2">${T.wiEmpty}</div>`;renderGames();renderReels();renderHist();renderWhatIf()});
+$('go').onclick=spin;
+const ro=new ResizeObserver(()=>{if(!busy&&!last)centre()});ro.observe($('reels'));
+renderGames();renderReels();renderHist();renderWhatIf();showFact();
+/* ---------- live draw data (native app) ---------- */
+function applyDraws(list){
+  if(!Array.isArray(list)||!list.length)return;
+  const G=T.games[0];
+  G.draws=list.slice(0,5).map(x=>({d:x.d,r:x.r,n:x.n,b:x.b,p:x.p||null,label:`${x.r}회 · ${x.d.replace(/-/g,'.')}`}));
+  $('asof').textContent=T.asofLive.replace('{r}',G.draws[0].r);
+  renderHist();renderWhatIf();
+}
+window.NATIVE&&NATIVE.loadDraws(applyDraws);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "appId": "com.lottoslot.kr",
+  "appName": "로또 슬롯",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#E53935" }
+  }
+}
